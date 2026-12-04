@@ -618,3 +618,38 @@ unverified in this environment because no keys or model are configured.
   Learner has moved through feature requests without answering; keep
   offering one question per change, never block work on it.
   Session 2's S1-Q1 is still pending separately.
+
+---
+
+# Website debrief (2026-11-27)
+
+## Scope and baseline
+
+- Goal: own the new Rogue website in `website/` well enough to explain and defend it.
+- Mode: change debrief with a clear endpoint and a small budget (learner preference from
+  2026-11-24): **3 questions**, one at a time.
+- Baseline: git HEAD `dac8ba4`; `website/` is untracked new work by the assistant.
+- Shortlist (highest learning value): `website/src/motion/shaders.ts`, `website/src/motion/field.ts`,
+  `website/src/lib/wordmark.ts`, `website/src/motion/setup.ts` (wordmark swap / CLS),
+  `website/figure/model.mjs` + `website/src/motion/gate.ts`. Excluded: CSS, Astro pages, copied
+  engine files (from `~/Desktop/ui/cfafo/mimir`).
+
+## Mastery checklist
+
+- [ ] W1. Two-pass glyph renderer: scene pass at cell resolution → glyph pass from an atlas; why
+      render at cell resolution (cost) and how material picks colour and look-alike glyphs.
+- [ ] W2. CPU host texture vs GPU hash: why the readout counts must come from the same data the
+      GPU draws; the `atan(0,0)` NaN at the target.
+- [ ] W3. Approval-gate figure ↔ README rules: plan/default/auto as lintel heights, physical fits
+      check, interlock; plus the CLS fix (layout-free swap).
+
+## Questions and attempts
+
+- Q-W1 (asked 2026-11-27): if the scene pass ran at full screen resolution instead of one sample per
+  terminal cell, what happens to cost and why would the picture look no better? Status: unanswered;
+  learner moved on to redesign discussion.
+
+## Status
+
+- Status: paused 2026-11-28 (learner redirected to background redesign). Resume at Q-W1 if asked;
+  the renderer may change, so re-read shaders.ts before resuming.

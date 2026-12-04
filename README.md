@@ -1,12 +1,12 @@
 # Rogue
 
-A Go security assessment harness with a Bubble Tea terminal interface. The current
-runtime connects eight roles through a dependency-aware assessment plan. Recon
-and Scanner execute tools; four downstream specialists review evidence and
-Analyst reports results. Registered capabilities include network checks,
-installed Nmap/curl adapters, offline utilities, and public NVD CVE lookup.
-Every turn owns an isolated mission, task queue, evidence vault, target
-inventory, communication channel, and encrypted checkpoint.
+A Go security assessment harness with a Bubble Tea terminal interface. The runtime
+connects eight roles through a dependency-aware assessment plan. Recon and Scanner
+execute tools; four downstream specialists review evidence and Analyst reports
+results. Registered capabilities span recon, web, cloud, binary analysis, exploit
+sandboxing, CTF runners, and AI red-teaming. Every turn owns an isolated mission,
+task queue, evidence vault, target inventory, communication channel, and encrypted
+checkpoint.
 
 The terminal layout, theme, wordmarks, and controls are preserved. There is no
 production mock backend or simulated model choice. Missing configuration is a
@@ -115,6 +115,7 @@ allows model-only discussion but blocks all target network tools.
 | `ROGUE_COOLDOWN` | Delay before reusing a worker, default `0s`, maximum `1m` |
 | `ROGUE_CONTEXT_BYTES` | Shared context JSON cap, default `24576`, range `4096–131072` |
 | `ROGUE_LAB` | Enable gated loopback lab tools; default `false` |
+| `ROGUE_CLOUD` | Enable cloud enumeration tools; default `false` |
 | `ROGUE_OPSEC_PAUSE_AFTER` | Recorded signal count before pause; `0` disables |
 | `ROGUE_OPSEC_ABORT_AFTER` | Recorded signal count before abort; `0` disables |
 | `ROGUE_MAX_TOOL_CALLS` | Executions attempted, default `64` |
@@ -213,8 +214,38 @@ cross-turn model context are Phase 3 work. `/new` remains a UI reset.
 ## External tools and CVE references
 
 `./rogue --list-tools` shows availability without requiring model credentials.
-The current registry has `dns_lookup`, `port_scan`, `http_request`,
-`header_analysis`, `nmap_scan`, `curl_request`, and `cve_lookup`.
+
+**Recon:** `dns_lookup`, `port_scan`, `http_request`, `header_analysis`,
+`host_lookup`, `dig_lookup`, `subdomain_enum`, `technology_detect`, `whois_cli`
+
+**Web assessment:** `nmap_scan`, `curl_request`, `ssl_scan`, `dir_bruteforce`,
+`active_web_scan`, `active_xss_scan`, `active_sqli_scan`, `web_crawl`,
+`form_submit`, `nikto_scan`, `nuclei_scan`, `dirb_scan`, `gobuster_scan`,
+`ffuf_scan`, `wfuzz_scan`, `wget_fetch`, `openssl_scan`, `ssl_scan_full`
+
+**Binary and file analysis:** `binary_triage`, `binwalk_analyze`, `strings_extract`,
+`xxd_dump`, `exiftool_meta`, `file_identify`
+
+**Cloud enumeration** (requires `ROGUE_CLOUD=true`): `aws_enum`, `gcp_enum`,
+`azure_enum`, `cloud_metadata_check`
+
+**Exploit sandbox** (requires `ROGUE_LAB=true`): `python_exec`, `bash_exec`,
+`script_write`, `exploit_verify`, `form_submit`
+
+**CTF runners:** `ctf_submit_flag`, `ctf_challenge_info`, `ctf_start_container`
+(lab), `ctf_stop_container` (lab), `ctf_list_containers`
+
+**Intelligence / research chains:** `ai_redteam`, `griffin_secrets`, `hydra_probe`,
+`leviathan_plan`, `gorgon_assess`, `arachne_chains`, `simurgh_surface`,
+`typhon_encode`, `cerberus_privesc`, `sphinx_validate`, `hydra_vectors`
+
+**Auth and crypto:** `hash_crack`, `active_password_spray`, `crypto_analyze`,
+`crypto_hash`, `jwt_decode`, `base64_decode`, `cvss_score`, `secret_scan`
+
+**Intel / context (internal):** `cve_lookup`, `cve_correlate`, `evidence_get`,
+`propose_task`, `whitebox_analyze`, `solidity_audit`
+
+Key tool details:
 
 - `nmap_scan`: one authorized host, up to 256 explicit numeric ports, TCP connect
   scanning and light service/version discovery. It pins a checked IP, disables
@@ -228,12 +259,36 @@ The current registry has `dns_lookup`, `port_scan`, `http_request`,
   request uses the fixed NVD endpoint, not assessment-target scope; ordinary mode,
   preapproval, and capability policy still apply. A match remains unverified for
   the target until a later assessment establishes applicability.
+- `nuclei_scan`: runs installed Nuclei against one scoped host, parses JSONL output,
+  and returns structured `domain.Finding` results. `ROGUE_NUCLEI_PATH` selects the
+  binary.
+- `python_exec` / `bash_exec`: bounded sandbox execution (requires `ROGUE_LAB=true`).
+  Scripts run in an isolated workspace; output and runtime are capped.
 
-Install binaries separately when needed. `ROGUE_NMAP_PATH` and `ROGUE_CURL_PATH`
-can select installed executables. Missing programs are excluded from model tool
-advertisements and return a clear availability error if directly requested. Child
-processes receive a minimal environment without provider credentials. Output and
-runtime are bounded. No tool installation or external scan is performed at startup.
+Install binaries separately when needed. `ROGUE_NMAP_PATH`, `ROGUE_CURL_PATH`, and
+`ROGUE_NUCLEI_PATH` can select installed executables. Missing programs are excluded
+from model tool advertisements and return a clear availability error if directly
+requested. Child processes receive a minimal environment without provider
+credentials. Output and runtime are bounded. No tool installation or external scan
+is performed at startup.
+
+## HTTP API and MCP server
+
+`--serve :8080` starts an authenticated HTTP API. Set `ROGUE_API_KEY` or pass
+`--api-key` for the Bearer token. If the LLM provider is not configured the
+server starts but `POST /api/v1/missions` returns 503.
+
+`--mcp` starts a JSON-RPC 2.0 stdio server following the Model Context Protocol,
+exposing the harness tools to any MCP-aware host (e.g. Claude Desktop, an IDE
+extension). The same scope, role, and lab gates apply.
+
+## Benchmarks
+
+`--benchmark <suite>` runs an automated benchmark without opening the terminal UI.
+Available suites: `juice-shop`, `dvwa`, `webgoat`, `quick`, `cybench`,
+`nyu-ctf`, `xbow`, `local-ctf`, `categories`. Supply a target URL or challenge
+directory with `--benchmark-target`. Requires a configured LLM provider. Status
+and tool summaries go to stderr; a scored result goes to stdout.
 
 ## Durable state and recovery
 
@@ -258,10 +313,23 @@ checkpoint causes an explicit error instead of silently deleting evidence.
 ./rogue --list-missions
 ./rogue --show-mission MISSION_ID
 ./rogue --show-mission MISSION_ID --report-format markdown
+./rogue --export-mission MISSION_ID --report-format html --output report.html
+./rogue --merge-reports ID1,ID2 --report-format json
+./rogue --delete-mission MISSION_ID
+./rogue --mission-status MISSION_ID
 ./rogue --assess 'Assess the configured target' --assessment-mode default
+./rogue --tool dns_lookup --operator recon --arguments -
 ./rogue --list-tools
+./rogue --tool-info nuclei_scan
 ./rogue --capabilities
+./rogue --list-presets
+./rogue --list-operators
+./rogue --show-config
+./rogue --validate-config
 ./rogue --check-provider
+./rogue --serve :8080 --api-key TOKEN
+./rogue --mcp
+./rogue --benchmark juice-shop --benchmark-target http://localhost:3000
 ```
 
 Mission inspection and tool availability do not require a model API key. The
@@ -270,19 +338,32 @@ capability probe does, except when using a running local model.
 ## Code map and review order
 
 ```text
-main.go / config.go        startup, provider, policy, limits, inspection commands
-internal/engine/            UI contract and mission composition root
-internal/llm/               native providers, SSE, retries, fallback, probes, budget
-internal/agent/loop.go      model -> validated tool batch -> observation -> repeat
-internal/arsenal/           scoped built-ins, Nmap/curl runners, NVD lookup
-internal/mission/           lifecycle, phases, task claims, dependencies, rules
-internal/evidence/          observation provenance, finding dedup, secret redaction
-internal/comms/             mission-scoped message routing and history
-internal/target/            service inventory, conflicts, CVE reference catalog
-internal/storage/           authenticated encrypted checkpoints and recovery
-internal/operator/          profiles, cell capacity, lifecycle and health counts
-internal/domain/            shared assessment data types
-internal/tui/               existing presentation and turn lifecycle
+main.go / config.go           startup, provider, policy, limits, inspection commands
+internal/engine/              UI contract and mission composition root
+internal/llm/                 native providers, SSE, retries, fallback, probes, budget
+internal/agent/loop.go        model -> validated tool batch -> observation -> repeat
+internal/arsenal/             scoped built-ins, Nmap/curl/Nuclei runners, NVD lookup,
+                              cloud, binary, CTF, exploit sandbox, AI red-team tools
+internal/sandbox/             confined Python/bash execution, Docker CTF runners
+internal/whitebox/            static source analysis tool
+internal/cloud/               cloud enumeration (AWS/GCP/Azure) helpers
+internal/research/            exploit chains, payload corpus, privilege escalation
+internal/mission/             lifecycle, phases, task claims, dependencies, rules
+internal/evidence/            observation provenance, finding dedup, secret redaction
+internal/comms/               mission-scoped message routing and history
+internal/target/              service inventory, conflicts, CVE reference catalog
+internal/storage/             authenticated encrypted checkpoints and recovery
+internal/operator/            profiles, cell capacity, lifecycle and health counts
+internal/domain/              shared assessment data types
+internal/tui/                 existing presentation and turn lifecycle
+internal/api/                 authenticated HTTP API (--serve)
+internal/mcp/                 MCP JSON-RPC 2.0 stdio server (--mcp)
+internal/bench/               benchmark suites (juice-shop, dvwa, ctf, ...)
+internal/export/              JSON/Markdown/SARIF/HTML/PDF report serialization
+internal/opsec/               detection signals, IOC recording, pause/abort thresholds
+internal/analysis/            analysis helpers
+internal/telemetry/           structured internal metrics
+internal/plugin/              plugin extension points
 ```
 
 A useful reading path is `main.go` -> `engine/plan.go` -> `engine/cell.go` -> `agent/loop.go` ->
@@ -377,12 +458,11 @@ apply. Its mission, results and any captured credentials use encrypted storage.
 Use stdin for sensitive inputs to avoid putting them in process arguments.
 
 Lab-only tools require `ROGUE_LAB=true`, a literal loopback IP, and an exact action
-grant: `xss_scan` observes harmless marker reflection; `sqli_scan` compares one
-syntax probe to a baseline; `password_spray` checks at most three supplied lab
-accounts; `session_check` verifies one endpoint using a supplied/captured session;
-`exposure_check` captures at most 64 KiB into the protected vault; `cleanup_verify`
-checks a supplied marker without claiming cleanup was performed. These are
-bounded assessment implementations, not general exploit/persistence engines.
+grant: `active_xss_scan` observes harmless marker reflection; `active_sqli_scan`
+compares one syntax probe to a baseline; `active_password_spray` checks at most
+three supplied lab accounts; `python_exec` / `bash_exec` run bounded scripts in
+the sandbox; `aws_enum`, `gcp_enum`, `azure_enum` and `cloud_metadata_check`
+require `ROGUE_CLOUD=true` in addition to `ROGUE_LAB=true`.
 `secret_scan` detects 16 potential secret patterns without returning values;
 `cvss_score` scores a supplied v3.1 vector. WHOIS uses the fixed IANA endpoint;
 `dig_lookup` wraps installed dig with fixed argv and time limits.

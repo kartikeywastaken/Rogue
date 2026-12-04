@@ -1,0 +1,8 @@
+---
+// ◆ The TUI's landing mark, drawn so it never falls back to another font.
+interface Props { class?: string; label?: string }
+const { class: cls, label } = Astro.props;
+---
+<svg class={cls} viewBox="0 0 20 20" width="20" height="20" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}>
+  <path d="M10 1.5 18.5 10 10 18.5 1.5 10Z" fill="currentColor" />
+</svg>

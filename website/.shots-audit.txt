@@ -1,0 +1,7 @@
+FAIL  site                          og:image https://rogue.example.dev/og.png does not load (create a 1200x630 image)
+WARN  /                             meta description is 172 chars (aim 50-160)
+WARN  /                             sentence repeated 2x: "$ go build -o rogue ."
+
+2 pages crawled from http://127.0.0.1:4401/
+heaviest page /: ~92 KB | html 29 | JS 11 (gz) | CSS 9 (gz) | fonts 43 | images 0
+1 FAIL, 2 WARN

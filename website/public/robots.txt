@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://rogue.example.dev/sitemap-index.xml
