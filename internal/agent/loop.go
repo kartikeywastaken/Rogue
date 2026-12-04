@@ -244,7 +244,53 @@ func (loop *Loop) execute(ctx context.Context, config Config, call llm.ToolCall,
 	if !emit(Event{Kind: KindToolEnd, Tool: info}) {
 		return llm.Message{}, false, ctx.Err()
 	}
-	return llm.Message{Role: llm.RoleTool, ToolCallID: call.ID, Content: string(data)}, result.Success && !paused, nil
+	content := string(data)
+	const maxToolResultBytes = 8 * 1024
+	if len(content) > maxToolResultBytes {
+		content = content[:maxToolResultBytes] + "\n[output truncated; full result saved to vault]"
+	}
+	return llm.Message{Role: llm.RoleTool, ToolCallID: call.ID, Content: content}, result.Success && !paused, nil
+}
+
+// historyBytes returns the total byte size of messages beyond the initial
+// system + task pair — the conversation history that grows with each round.
+func historyBytes(messages []llm.Message) int {
+	total := 0
+	for _, m := range messages[2:] {
+		total += len(m.Content)
+		for _, tc := range m.ToolCalls {
+			total += len(tc.Function.Arguments)
+		}
+	}
+	return total
+}
+
+// dropOldestRound removes the oldest assistant message and all the tool-result
+// messages immediately following it. Always preserves messages[0] (system
+// prompt) and messages[1] (task). Dropping them together prevents orphaned
+// tool results, which some providers reject as malformed.
+func dropOldestRound(messages []llm.Message) []llm.Message {
+	if len(messages) <= 4 {
+		return messages
+	}
+	start := -1
+	for i := 2; i < len(messages); i++ {
+		if messages[i].Role == llm.RoleAssistant {
+			start = i
+			break
+		}
+	}
+	if start < 0 {
+		return messages
+	}
+	end := len(messages)
+	for i := start + 1; i < len(messages); i++ {
+		if messages[i].Role == llm.RoleAssistant {
+			end = i
+			break
+		}
+	}
+	return append(messages[:start:start], messages[end:]...)
 }
 
 func (loop *Loop) run(parent context.Context, config Config, task string, output chan<- Event) {
@@ -296,6 +342,15 @@ func (loop *Loop) run(parent context.Context, config Config, task string, output
 	for iteration := range iterations {
 		if ctx.Err() != nil {
 			return
+		}
+		const maxHistoryBytes = 32 * 1024
+		for historyBytes(messages) > maxHistoryBytes {
+			trimmed := dropOldestRound(messages)
+			if len(trimmed) == len(messages) {
+				break
+			}
+			messages = trimmed
+			emit(Event{Kind: KindNotice, Text: "conversation history trimmed to fit context window"})
 		}
 		requestCtx := ctx
 		if outputLimit > 0 {

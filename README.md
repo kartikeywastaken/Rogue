@@ -444,7 +444,7 @@ candidates, not automatic applicability confirmation. Observed access paths use
 authenticated/unauthenticated response pairs; no exploit chain is inferred from
 co-located findings. OPSEC records explicit signals and HTTP 429 responses with
 optional pause/abort thresholds; workers support burn and cancellation. Advanced
-research organs and the large payload corpus remain unimplemented in ROADMAP.md.
+research organs and the large payload corpus are not yet implemented.
 
 `--assess` executes the same real engine without opening the terminal UI. Status
 and tool summaries go to stderr; stdout contains the JSON or Markdown report.
@@ -504,5 +504,3 @@ mission's profile/RoE/team, `d` opens the detection log, and `b` runs the select
 benchmark. Preset changes require an idle engine. Approval dialogs use `y` for
 once, `a` for the mission's exact arguments, and `n` to deny.
 
-See [ARCH.md](ARCH.md) for the intended architecture and [ROADMAP.md](ROADMAP.md)
-for the four implementation phases and explicit remaining work.
