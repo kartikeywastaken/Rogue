@@ -1,4 +1,4 @@
-# 🗡️ Rogue
+# Rogue
 
 An AI-powered security assessment harness built in Go. Eight specialized agents — Coordinator, Recon, Scanner, four domain specialists, and Analyst — run a dependency-aware pipeline against a target. Every mission gets its own task queue, evidence vault, communication channel, and encrypted checkpoint.
 
@@ -8,7 +8,7 @@ go build -o rogue . && ./rogue
 
 ---
 
-## ⚡ Quick Start
+## Quick Start
 
 ```sh
 export ROGUE_PROVIDER=anthropic        # or openai, groq, ollama, etc.
@@ -22,7 +22,7 @@ No provider set? `go run .` opens a setup wizard — pick provider, paste key, p
 
 ---
 
-## 🔌 Providers
+## Providers
 
 | Provider | Env var | 
 |---|---|
@@ -45,7 +45,7 @@ All providers except `anthropic` use the OpenAI Chat Completions protocol. Pick 
 
 ---
 
-## ⚙️ Configuration
+## Configuration
 
 | Variable | Default | Description |
 |---|---|---|
@@ -72,7 +72,7 @@ Credentials are saved to `~/Library/Application Support/rogue/credentials.json` 
 
 ---
 
-## 🎯 Execution Modes
+## Execution Modes
 
 | Mode | Behavior |
 |---|---|
@@ -84,7 +84,7 @@ Cycle modes with `shift+tab` in the TUI, or pass `--assessment-mode` headlessly.
 
 ---
 
-## 🧰 Arsenal
+## Arsenal
 
 **Recon**
 `dns_lookup` `port_scan` `http_request` `header_analysis` `host_lookup` `dig_lookup` `subdomain_enum` `technology_detect` `whois_cli`
@@ -115,7 +115,7 @@ Run `./rogue --list-tools` to see what's available on your system. Missing binar
 
 ---
 
-## 💻 CLI
+## CLI
 
 ```sh
 # Run the TUI
@@ -156,7 +156,7 @@ Run `./rogue --list-tools` to see what's available on your system. Missing binar
 
 ---
 
-## 🖥️ TUI Controls
+## TUI Controls
 
 | Key | Action |
 |---|---|
@@ -174,7 +174,7 @@ Run `./rogue --list-tools` to see what's available on your system. Missing binar
 
 ---
 
-## 🏴 War Room
+## War Room
 
 `ctrl+w` opens a live inspector alongside the transcript. Six tabs:
 
@@ -194,7 +194,7 @@ Run `./rogue --list-tools` to see what's available on your system. Missing binar
 
 ---
 
-## 🔐 State & Security
+## State & Security
 
 - Missions are checkpointed with **AES-256-GCM** encryption to `.rogue/` (gitignored)
 - Process lease separates live missions from crashed ones — startup recovers cleanly
@@ -205,7 +205,7 @@ Run `./rogue --list-tools` to see what's available on your system. Missing binar
 
 ---
 
-## 🏗️ Code Layout
+## Code Layout
 
 ```
 main.go / config.go      flags, provider setup, inspection commands
